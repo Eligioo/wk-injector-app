@@ -1,0 +1,7 @@
+{
+  "name": "wk-script-injector",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "vue-vite"
+}

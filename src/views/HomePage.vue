@@ -51,37 +51,30 @@ const testEcho = async () => {
 
 const testInjectScript = async () => {
   try {
-    // Inject a script that will modify the page to show visual confirmation
+    // Script to modify the h1 element in the iframe
     const scriptToInject = `
       (function() {
-        window.injectedScriptRan = true;
-        console.log('WK Injector: Script injection test successful');
-
-        // Create a visible banner to confirm injection worked
-        const banner = document.createElement('div');
-        banner.id = 'injection-banner';
-        banner.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; background: #4CAF50; color: white; padding: 16px; text-align: center; z-index: 10000; font-size: 16px; font-weight: bold;';
-        banner.textContent = '✓ Script Injected Successfully via WKUserScript!';
-        document.body.appendChild(banner);
-
-        // Remove banner after 3 seconds
-        setTimeout(() => {
-          banner.style.transition = 'opacity 0.5s';
-          banner.style.opacity = '0';
-          setTimeout(() => banner.remove(), 500);
-        }, 3000);
+        console.log('WK Injector: Script running in frame');
+        const h1 = document.querySelector('h1');
+        if (h1) {
+          h1.textContent = '✓ Script Injected by WKUserScript!';
+          h1.style.color = '#4CAF50';
+          console.log('WK Injector: h1 element updated successfully');
+        } else {
+          console.log('WK Injector: h1 element not found');
+        }
       })();
     `;
 
     const result = await Injector.injectScript({
       script: scriptToInject,
       injectionTime: 'atDocumentEnd',
-      forMainFrameOnly: true,
+      forMainFrameOnly: false, // Inject into all frames including iframes
       executeImmediately: true
     });
 
     injectResult.value = result.success
-      ? 'Script injected! Watch for green banner.'
+      ? 'Script injected! Check iframe h1 text.'
       : 'Injection failed';
   } catch (error) {
     injectResult.value = `Error: ${error}`;

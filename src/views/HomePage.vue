@@ -37,7 +37,7 @@
 
 <script setup lang="ts">
 import { IonButton, IonContent, IonHeader, IonPage, IonTitle, IonToolbar } from '@ionic/vue';
-import { ref } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { Injector } from 'wk-injector';
 
 const echoResult = ref<string>('');
@@ -79,6 +79,80 @@ const testInjectScript = async () => {
     injectResult.value = `Error: ${error}`;
   }
 };
+
+const handleWalletRequest = async (data: any) => {
+  const { requestId, method, params } = data;
+  console.log('[WK Wallet] Handling request:', method, params);
+
+  let result: any;
+  let error: string | null = null;
+
+  try {
+    switch (method) {
+      case 'eth_requestAccounts':
+      case 'eth_accounts':
+        result = ['0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'];
+        console.log('→ Returned accounts');
+        break;
+      case 'eth_chainId':
+        result = '0x1';
+        break;
+      case 'net_version':
+        result = '1';
+        break;
+      case 'eth_sendTransaction':
+        result = '0x' + Array.from({ length: 64 }, () =>
+          Math.floor(Math.random() * 16).toString(16)
+        ).join('');
+        console.log('→ Transaction sent');
+        break;
+      case 'personal_sign':
+      case 'eth_sign':
+      case 'eth_signTypedData':
+      case 'eth_signTypedData_v3':
+      case 'eth_signTypedData_v4':
+        result = '0x' + Array.from({ length: 130 }, () =>
+          Math.floor(Math.random() * 16).toString(16)
+        ).join('');
+        console.log('→ Signed');
+        break;
+      case 'wallet_switchEthereumChain':
+      case 'wallet_addEthereumChain':
+        result = null;
+        break;
+      default:
+        error = `Method ${method} not supported`;
+        console.warn('Unsupported method:', method);
+    }
+  } catch (e: any) {
+    error = e.message;
+  }
+
+  if (testIframe.value?.contentWindow) {
+    testIframe.value.contentWindow.postMessage({
+      type: 'WALLET_RESPONSE',
+      requestId,
+      result,
+      error
+    }, '*');
+  }
+};
+
+const handleMessage = (event: MessageEvent) => {
+  if (event.data.type === 'WALLET_READY') {
+    console.log('Wallet ready in iframe:', event.data.origin);
+  } else if (event.data.type === 'WALLET_REQUEST') {
+    handleWalletRequest(event.data);
+  }
+};
+
+onMounted(() => {
+  window.addEventListener('message', handleMessage);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('message', handleMessage);
+});
 </script>
 
 <style scoped>
